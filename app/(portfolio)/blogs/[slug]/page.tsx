@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { blogPosts, getBlogPost, type BlogBlock, type RichTextContent } from "@/data/blogs";
+import { CopyPrompt } from "@/components/blog/CopyPrompt";
+import { FlowDiagram } from "@/components/blog/FlowDiagram";
 import { Icon } from "@/components/portfolio/Icon";
 import { canonicalUrl } from "@/lib/site";
 
@@ -97,6 +99,14 @@ function BlogContentBlock({ block }: { block: BlogBlock }) {
           <RichText content={block.content} />
         </aside>
       );
+    case "flow":
+      return <FlowDiagram block={block} />;
+    case "todo":
+      return (
+        <p className="my-6 border border-dashed border-amber-700 p-4 font-mono text-sm leading-6 text-amber-800 dark:border-amber-400 dark:text-amber-300">
+          TODO: {block.text}
+        </p>
+      );
   }
 }
 
@@ -128,13 +138,7 @@ export async function generateMetadata({
       canonical: url,
     },
     authors: [{ name: post.author, url: canonicalUrl("/") }],
-    keywords: [
-      "TypeScript never type",
-      "TypeScript exhaustive checks",
-      "discriminated unions",
-      "frontend type safety",
-      ...post.tags,
-    ],
+    keywords: [...(post.keywords ?? []), ...post.tags],
     openGraph: {
       title: post.title,
       description: post.summary,
@@ -147,8 +151,8 @@ export async function generateMetadata({
       images: [
         {
           url: imageUrl,
-          width: 1280,
-          height: 720,
+          width: post.thumbnailWidth,
+          height: post.thumbnailHeight,
           alt: post.thumbnailAlt,
         },
       ],
@@ -196,15 +200,19 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         url,
         keywords: post.tags.join(", "),
       },
-      {
-        "@type": "VideoObject",
-        name: post.title,
-        description: post.summary,
-        thumbnailUrl: [imageUrl],
-        uploadDate: post.publishedAt,
-        embedUrl: post.videoEmbedUrl,
-        contentUrl: post.videoUrl,
-      },
+      ...(post.videoEmbedUrl
+        ? [
+            {
+              "@type": "VideoObject",
+              name: post.title,
+              description: post.summary,
+              thumbnailUrl: [imageUrl],
+              uploadDate: post.publishedAt,
+              embedUrl: post.videoEmbedUrl,
+              contentUrl: post.videoUrl,
+            },
+          ]
+        : []),
     ],
   };
 
@@ -230,7 +238,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
         <header className="mb-8 border-b border-stone-950 pb-8 dark:border-[#333333] 2xl:mb-12 2xl:pb-12">
           <p className="mb-3 font-serif text-xs font-semibold uppercase tracking-[0.2em] text-stone-600 dark:text-[#a0a0a0]">
-            TypeScript Note
+            {post.eyebrow}
           </p>
           <h1 className="max-w-4xl font-serif text-4xl font-bold leading-tight text-stone-950 dark:text-white sm:text-5xl 2xl:text-[5.25rem]">
             {post.title}
@@ -255,19 +263,23 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
           </div>
         </header>
 
+        {post.tldr && <CopyPrompt {...post.tldr} />}
+
         <section className="overflow-hidden border border-stone-950 bg-white dark:border-[#333333] dark:bg-[#242424]">
-          <iframe
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-            allowFullScreen
-            className="aspect-video w-full"
-            loading="lazy"
-            referrerPolicy="strict-origin-when-cross-origin"
-            src={post.videoEmbedUrl}
-            title={post.title}
-          />
-          <div className="flex flex-col gap-2 border-t border-stone-950 px-4 py-4 dark:border-[#333333] sm:flex-row sm:items-center sm:justify-between 2xl:px-5">
+          {post.videoEmbedUrl && (
+            <iframe
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowFullScreen
+              className="aspect-video w-full border-b border-stone-950 dark:border-[#333333]"
+              loading="lazy"
+              referrerPolicy="strict-origin-when-cross-origin"
+              src={post.videoEmbedUrl}
+              title={post.title}
+            />
+          )}
+          <div className="flex flex-col gap-2 px-4 py-4 sm:flex-row sm:items-center sm:justify-between 2xl:px-5">
             <span className="font-serif text-sm font-semibold uppercase tracking-[0.14em] text-stone-950 dark:text-white">
-              YouTube video
+              {post.videoLabel}
             </span>
             <a
               className="break-all font-mono text-xs text-stone-500 hover:text-stone-950 dark:text-[#a0a0a0] dark:hover:text-white"
@@ -280,7 +292,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
           </div>
         </section>
 
-        <div className="mt-12 grid gap-10 xl:grid-cols-[minmax(0,1fr)_220px] 2xl:mt-16 2xl:gap-14">
+        <div className="mt-12 grid grid-cols-[minmax(0,1fr)] gap-10 xl:grid-cols-[minmax(0,1fr)_220px] 2xl:mt-16 2xl:gap-14">
           <div>
             {post.blocks.map((block, index) => (
               <BlogContentBlock block={block} key={index} />

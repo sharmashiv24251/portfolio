@@ -1,3 +1,5 @@
+import { trackerPost } from "@/data/tracker-post";
+
 export type RichTextContent = readonly (string | { code: string })[];
 
 export type BlogBlock =
@@ -11,7 +13,7 @@ export type BlogBlock =
     }
   | {
       kind: "code";
-      language: "ts";
+      language: "ts" | "sql" | "json" | "bash" | "text";
       code: string;
       caption?: string;
     }
@@ -22,10 +24,31 @@ export type BlogBlock =
   | {
       kind: "callout";
       content: RichTextContent;
+    }
+  | {
+      /** Left-to-right diagram. Each stage is a column; nodes in it are stacked. */
+      kind: "flow";
+      title: string;
+      stages: readonly FlowStage[];
+      caption?: string;
+    }
+  | {
+      /** Visible placeholder for missing content. Only use in drafts. */
+      kind: "todo";
+      text: string;
     };
+
+export type FlowStage = {
+  label: string;
+  nodes: readonly { title: string; detail?: string }[];
+};
 
 export type BlogPost = {
   slug: string;
+  /** Drafts render in `next dev` only: no page, listing or sitemap entry in a build. */
+  draft?: boolean;
+  /** Small label above the title. */
+  eyebrow: string;
   title: string;
   summary: string;
   publishedAt: string;
@@ -35,15 +58,28 @@ export type BlogPost = {
   author: string;
   thumbnailUrl: string;
   thumbnailAlt: string;
+  thumbnailWidth: number;
+  thumbnailHeight: number;
+  videoLabel: string;
   videoUrl: string;
-  videoEmbedUrl: string;
+  /** Without an embed the post links out to `videoUrl` instead. */
+  videoEmbedUrl?: string;
   tags: readonly string[];
+  /** Extra SEO keywords on top of `tags`. */
+  keywords?: readonly string[];
+  tldr?: {
+    heading: string;
+    intro: string;
+    prompt: string;
+  };
   blocks: readonly BlogBlock[];
 };
 
-export const blogPosts = [
+const allPosts: readonly BlogPost[] = [
+  trackerPost,
   {
     slug: "typescript-never-exhaustive-checks",
+    eyebrow: "TypeScript Note",
     title: "Using TypeScript's never Type for Exhaustive Checks",
     summary:
       "A small TypeScript pattern that turns missing union branches into compile-time errors before they become quiet UI bugs.",
@@ -54,9 +90,18 @@ export const blogPosts = [
     author: "Shivansh Sharma",
     thumbnailUrl: "https://i.ytimg.com/vi/kkFBmkUiG6g/maxresdefault.jpg",
     thumbnailAlt: "TypeScript never type video thumbnail",
+    thumbnailWidth: 1280,
+    thumbnailHeight: 720,
+    videoLabel: "YouTube video",
     videoUrl: "https://youtu.be/kkFBmkUiG6g",
     videoEmbedUrl: "https://www.youtube-nocookie.com/embed/kkFBmkUiG6g",
     tags: ["TypeScript", "Frontend", "Type Safety"],
+    keywords: [
+      "TypeScript never type",
+      "TypeScript exhaustive checks",
+      "discriminated unions",
+      "frontend type safety",
+    ],
     blocks: [
       {
         kind: "paragraph",
@@ -269,7 +314,11 @@ function reducer(isOpen: boolean, action: Action) {
       },
     ],
   },
-] satisfies readonly BlogPost[];
+];
+
+export const blogPosts = allPosts.filter(
+  (post) => !post.draft || process.env.NODE_ENV === "development",
+);
 
 export function getBlogPost(slug: string) {
   return blogPosts.find((post) => post.slug === slug);

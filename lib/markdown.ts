@@ -167,6 +167,20 @@ function blogBlockMarkdown(block: BlogBlock) {
         .join("\n");
     case "callout":
       return `> ${richTextMarkdown(block.content)}`;
+    case "flow":
+      return [
+        `**${block.title}**`,
+        "",
+        ...block.stages.map((stage, index) => {
+          const nodes = stage.nodes
+            .map((node) => (node.detail ? `${node.title} (${node.detail})` : node.title))
+            .join("; ");
+          return `${index + 1}. ${stage.label}: ${nodes}`;
+        }),
+        ...(block.caption ? ["", block.caption] : []),
+      ].join("\n");
+    case "todo":
+      return `TODO: ${block.text}`;
   }
 }
 
@@ -180,11 +194,24 @@ function blogPostMarkdown(post: BlogPost) {
     "",
     `Published: ${post.period}`,
     "",
-    `Video: ${post.videoUrl}`,
+    `${post.videoLabel}: ${post.videoUrl}`,
     "",
     `Tags: ${tags(post.tags)}`,
     "",
   ];
+
+  if (post.tldr) {
+    lines.push(
+      `## ${post.tldr.heading}`,
+      "",
+      post.tldr.intro,
+      "",
+      "```text",
+      post.tldr.prompt,
+      "```",
+      "",
+    );
+  }
 
   for (const block of post.blocks) {
     lines.push(blogBlockMarkdown(block), "");

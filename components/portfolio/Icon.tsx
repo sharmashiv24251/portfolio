@@ -1,8 +1,10 @@
 import {
   Archive,
   Briefcase,
+  Check,
   ChevronLeft,
   Code2,
+  Copy,
   ExternalLink,
   FileText,
   GitBranch,
@@ -24,8 +26,10 @@ import {
 const icons = {
   archive: Archive,
   briefcase: Briefcase,
+  check: Check,
   "chevron-left": ChevronLeft,
   code: Code2,
+  copy: Copy,
   curriculum: FileText,
   external: ExternalLink,
   figma: PenTool,
